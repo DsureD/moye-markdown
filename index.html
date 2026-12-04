@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN" data-view="split" data-mobile-pane="edit">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="导入和编辑 Markdown 文档，实时查看排版效果。">
+  <title>墨页 · Markdown 编辑器</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2044%2044%22%3E%3Crect%20x%3D%22.5%22%20y%3D%22.5%22%20width%3D%2243%22%20height%3D%2243%22%20rx%3D%229.5%22%20fill%3D%22%231c4231%22%20stroke%3D%22%233c5c4d%22%2F%3E%3Cpath%20d%3D%22M9%2028V16l5%207%205-7v12%22%20fill%3D%22none%22%20stroke%3D%22%23fbfff5%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M30%2016v12m-5-5%205%205%205-5%22%20fill%3D%22none%22%20stroke%3D%22%23b9d7ab%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./markdown-it.js"></script>
+  <script defer src="./dompurify.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-content">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
+          <rect x=".5" y=".5" width="43" height="43" rx="9.5" fill="#1c4231" stroke="#3c5c4d"/>
+          <path d="M9 28V16l5 7 5-7v12" fill="none" stroke="#fbfff5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M30 16v12m-5-5 5 5 5-5" fill="none" stroke="#b9d7ab" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <h1>墨页</h1>
+          <p>Markdown 编辑器</p>
+        </div>
+      </div>
+      <div class="file-actions">
+        <button class="button button-secondary" id="open-file" type="button">
+          <span class="icon icon-upload" aria-hidden="true"></span>导入文件
+        </button>
+        <button class="button button-primary" id="download-file" type="button">
+          <span class="icon icon-download" aria-hidden="true"></span>下载 .md
+        </button>
+        <input id="file-input" type="file" accept=".md,.markdown,.mdown,.mkd" hidden>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell workspace">
+    <div class="document-bar">
+      <div class="document">
+        <span class="document-icon" aria-hidden="true">.md</span>
+        <div class="document-details">
+          <input id="document-name" class="document-name" type="text" value="欢迎使用.md"
+            placeholder="未命名.md" aria-label="文档名称" spellcheck="false">
+          <span id="save-status" class="save-status">示例文档</span>
+        </div>
+      </div>
+      <div class="view-mode" role="group" aria-label="视图模式">
+        <button type="button" data-view="edit" aria-controls="editor-pane" aria-pressed="false">编辑</button>
+        <button type="button" data-view="split" aria-controls="editor-pane preview-pane" aria-pressed="true">分栏</button>
+        <button type="button" data-view="preview" aria-controls="preview-pane" aria-pressed="false">预览</button>
+      </div>
+    </div>
+
+    <div class="desk" id="desk">
+      <section class="pane editor-pane" id="editor-pane" aria-labelledby="editor-title">
+        <header class="pane-header">
+          <h2 id="editor-title"><span class="source-mark" aria-hidden="true">#</span> 源文本</h2>
+          <div class="editor-actions">
+            <button class="pane-action" id="clear-editor" type="button">清空</button>
+            <button class="pane-action" id="undo-example" type="button" hidden>撤销加载</button>
+            <button class="pane-action" id="open-guide" type="button" aria-haspopup="dialog" aria-controls="syntax-guide">语法速查</button>
+          </div>
+        </header>
+        <div class="format-bar" role="group" aria-label="插入 Markdown 格式">
+          <div class="format-group">
+            <button type="button" data-format="heading" title="标题" aria-label="标题">H</button>
+            <button type="button" data-format="bold" title="加粗" aria-label="加粗"><b>B</b></button>
+            <button type="button" data-format="italic" title="斜体" aria-label="斜体"><i>I</i></button>
+            <button type="button" data-format="strike" title="删除线" aria-label="删除线"><s>S</s></button>
+          </div>
+          <div class="format-group">
+            <button type="button" data-format="list" title="无序列表" aria-label="无序列表"><span class="icon icon-list" aria-hidden="true"></span></button>
+            <button type="button" data-format="ordered" title="有序列表" aria-label="有序列表">1.</button>
+            <button type="button" data-format="task" title="任务清单" aria-label="任务清单">☑</button>
+            <button type="button" data-format="quote" title="引用" aria-label="引用"><span class="quote-mark" aria-hidden="true">❝</span></button>
+          </div>
+          <div class="format-group">
+            <button type="button" data-format="code" title="行内代码" aria-label="行内代码"><span aria-hidden="true">&lt;/&gt;</span></button>
+            <button type="button" data-format="codeBlock" title="代码块" aria-label="代码块">代码块</button>
+            <button type="button" data-format="link" title="链接" aria-label="链接"><span class="icon icon-link" aria-hidden="true"></span></button>
+            <button type="button" data-format="image" title="图片" aria-label="图片">图片</button>
+            <button type="button" data-format="table" title="表格" aria-label="表格">表格</button>
+            <button type="button" data-format="rule" title="分隔线" aria-label="分隔线">─</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div class="gutter" aria-hidden="true">
+            <div id="line-numbers"><span id="line-number-text"></span><span id="current-line-number"></span></div>
+          </div>
+          <textarea id="editor" aria-label="Markdown 源文本" placeholder="在这里输入 Markdown…" spellcheck="false" autocapitalize="off"># Markdown 语法示例
+
+在左侧编辑 Markdown，右侧会同步更新。点击右侧预览也能回到对应的源码。
+
+## 文字样式
+
+**加粗**、*斜体*、~~删除线~~，以及 &#96;行内代码&#96;。
+
+## 列表与任务清单
+
+- 无序列表项
+- 另一个无序列表项
+
+1. 编辑 Markdown
+2. 下载文档
+
+- [x] 打开编辑器
+- [ ] 导入自己的 .md 文件
+
+## 引用与分隔线
+
+> 可以选择本地文件，也可以直接拖入页面。
+
+---
+
+## 链接与图片
+
+[示例链接](https://example.com)
+
+![墨页配色][sample-image]
+
+## 表格
+
+| 语法 | 示例 |
+| :--- | :--- |
+| 加粗 | **文字** |
+| 斜体 | *文字* |
+
+## 代码块
+
+&#96;&#96;&#96;javascript
+const message = '你好，Markdown！';
+console.log(message);
+&#96;&#96;&#96;
+
+## 换段与换行
+
+这两行中间没有空行，行末的反斜杠会强制换行。\
+这一行仍在同一段。
+
+空一行则会开始新段落。
+
+## 内嵌 HTML
+
+水的化学式是 H<sub>2</sub>O。<kbd>Ctrl</kbd> + <kbd>S</kbd> 可表示键盘快捷键。
+
+<details>
+<summary>展开查看更多</summary>
+
+折叠内容也可以继续使用 **Markdown**。
+
+</details>
+
+## HTML 源码与效果
+
+普通 html 代码块显示源码。
+
+&#96;&#96;&#96;html
+<strong>这段显示源码</strong>
+&#96;&#96;&#96;
+
+在墨页里，用 html-preview 可以预览带样式的 HTML。
+
+&#96;&#96;&#96;html-preview
+<style>
+  .example-card { padding: 16px; border: 1px solid #6a987a; border-radius: 8px; }
+  .example-card strong { color: #44865f; }
+</style>
+<div class="example-card">
+  <strong>HTML 预览</strong>
+  <p>代码块中的标签和 CSS 会渲染在这里。</p>
+</div>
+&#96;&#96;&#96;
+
+## Mermaid 流程图
+
+&#96;&#96;&#96;mermaid
+flowchart LR
+    A[编辑 Markdown] --> B[查看预览]
+    B --> C[下载文档]
+&#96;&#96;&#96;
+
+[sample-image]: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAeCAIAAABc0ozeAAAAVElEQVR4nO3QMQ0AIAwAsAnBBBa4UIEczEwBSrCDioWnSRU02uil5l6lzs1SIUiQIEGCBAkSJEiQIEGCBAkSJEiQIEGCBAkSJEiQIEGCBAkS9DPoAW0E21MHNcsZAAAAAElFTkSuQmCC
+</textarea>
+        </div>
+      </section>
+
+      <section class="pane preview-pane" id="preview-pane" aria-labelledby="preview-title" data-theme="moye">
+        <header class="pane-header">
+          <h2 id="preview-title"><span class="icon icon-page" aria-hidden="true"></span>预览</h2>
+          <div class="preview-actions">
+            <details class="theme-picker" id="preview-theme">
+              <summary aria-label="预览主题">
+                <span class="theme-palette" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span id="selected-theme">墨页绿</span>
+              </summary>
+              <div class="theme-options" role="group" aria-label="预览主题">
+                <button type="button" class="theme-option" data-theme="moye" aria-pressed="true">墨页绿</button>
+                <button type="button" class="theme-option" data-theme="github-light" aria-pressed="false">GitHub 浅色</button>
+                <button type="button" class="theme-option" data-theme="github-dark" aria-pressed="false">GitHub 深色</button>
+                <button type="button" class="theme-option" data-theme="blue" aria-pressed="false">海蓝</button>
+                <button type="button" class="theme-option" data-theme="red" aria-pressed="false">砖红</button>
+                <button type="button" class="theme-option" data-theme="amber" aria-pressed="false">琥珀</button>
+                <button type="button" class="theme-option" data-theme="monochrome" aria-pressed="false">极简黑白</button>
+              </div>
+            </details>
+            <button class="pane-action follow-button" id="follow-caret" type="button" aria-pressed="true">
+              <span aria-hidden="true"></span>跟随光标
+            </button>
+          </div>
+        </header>
+        <div class="preview-scroll" tabindex="0" aria-label="Markdown 预览内容">
+          <article class="rendered" id="rendered" hidden></article>
+          <div class="empty-preview" id="empty-preview">输入 Markdown 后，预览会显示在这里。</div>
+        </div>
+      </section>
+
+      <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+        <div><span class="icon icon-upload" aria-hidden="true"></span>松开鼠标导入 Markdown 文件</div>
+      </div>
+    </div>
+
+    <footer class="status-bar">
+      <span id="file-hint">支持拖入 .md 文件</span>
+      <span id="mobile-line-number"></span>
+      <div>
+        <span id="document-count">0 行 · 0 字符</span>
+        <span class="status-encoding">UTF-8</span>
+      </div>
+    </footer>
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+    <dialog class="syntax-guide" id="syntax-guide" aria-labelledby="guide-title">
+      <header class="guide-header">
+        <h2 id="guide-title">Markdown 语法速查</h2>
+        <div class="guide-actions">
+          <button class="pane-action guide-load" id="load-example" type="button">加载示例</button>
+          <form method="dialog"><button class="pane-action" type="submit" autofocus>关闭</button></form>
+        </div>
+      </header>
+      <dl class="guide-examples">
+        <div><dt>标题</dt><dd><code># 一级标题</code><br><code>## 二级标题</code></dd></div>
+        <div><dt>加粗 / 斜体 / 删除线</dt><dd><code>**加粗**</code> <code>*斜体*</code> <code>~~删除线~~</code></dd></div>
+        <div><dt>列表与清单</dt><dd><code>- 无序项</code><br><code>1. 有序项</code><br><code>- [ ] 待办</code><br><code>- [x] 完成</code></dd></div>
+        <div><dt>引用 / 分隔线</dt><dd><code>&gt; 引用</code><br><code>---</code></dd></div>
+        <div><dt>链接 / 图片</dt><dd><code>[链接文字](https://example.com)</code><br><code>![图片说明](图片地址)</code></dd></div>
+        <div><dt>行内代码 / 代码块</dt><dd><code>&#96;代码&#96;</code><pre><code>&#96;&#96;&#96;javascript
+console.log("你好");
+&#96;&#96;&#96;</code></pre></dd></div>
+        <div><dt>表格</dt><dd><pre><code>| 列名一 | 列名二 |
+| --- | --- |
+| 内容一 | 内容二 |</code></pre></dd></div>
+        <div><dt>换段 / 强制换行</dt><dd>段落之间空一行。<br>行末加反斜杠 <code>\</code> 后回车，可在同一段内换行。</dd></div>
+        <div><dt>HTML 源码与效果</dt><dd>用 <code>&#96;&#96;&#96;html</code> 显示源码。直接写 <code>&lt;sub&gt;2&lt;/sub&gt;</code> 可渲染常用标签。墨页支持 <code>&#96;&#96;&#96;html-preview</code> 预览带样式的 HTML。
+          <pre><code>&#96;&#96;&#96;html-preview
+&lt;strong&gt;这里显示粗体效果&lt;/strong&gt;
+&#96;&#96;&#96;</code></pre></dd></div>
+        <div><dt>Mermaid 图表</dt><dd><pre><code>&#96;&#96;&#96;mermaid
+flowchart LR
+    A[开始] --> B[完成]
+&#96;&#96;&#96;</code></pre></dd></div>
+      </dl>
+    </dialog>
+    <noscript><p class="noscript">请启用 JavaScript 以使用编辑和预览功能。</p></noscript>
+  </main>
+</body>
+</html>
