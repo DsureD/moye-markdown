@@ -4,8 +4,6 @@
 
 ## 在线预览
 
-> 在线预览链接待添加。
-
 示例页面 [https://dsured.github.io/moye-markdown](https://dsured.github.io/moye-markdown)
 
 ![界面预览](preview.png) 
