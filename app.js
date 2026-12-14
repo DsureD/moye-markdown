@@ -481,6 +481,7 @@ function sourceLineTop(line, offset) {
 }
 
 preview.addEventListener("click", (event) => {
+  if (root.dataset.view !== "split" || mobile.matches) return;
   if (renderPending || event.target.closest("a[href], input, summary") || window.getSelection()?.isCollapsed === false) return;
   const bounds = event.target.closest("[data-source-lines]");
   const range = bounds && sourceRange(bounds);
@@ -489,12 +490,7 @@ preview.addEventListener("click", (event) => {
   let offset = 0;
   for (let index = 0; index < line; index += 1) offset = editor.value.indexOf("\n", offset) + 1;
 
-  if (mobile.matches || root.dataset.view === "preview") {
-    root.dataset.view = "split";
-    root.dataset.mobilePane = "edit";
-    updateViewButtons();
-  }
-  if (!mobile.matches) editor.focus({ preventScroll: true });
+  editor.focus({ preventScroll: true });
   editor.setSelectionRange(offset, offset);
   lastCaretPosition = offset;
   caretTracked = false;
